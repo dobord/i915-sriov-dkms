@@ -1,0 +1,151 @@
+{
+  "source": {
+    "commit": "47d435712f4e1ab13214ab237e4e08c899f79545",
+    "branch": "feature/pf-vf-telemetry-v1",
+    "trial": true
+  },
+  "tests": {
+    "desktop-status": 0,
+    "verify-intel-x11": 0,
+    "test-intel-vaapi": 0,
+    "repeat-render": 0,
+    "unprivileged_gt0_denied": true,
+    "unprivileged_gt1_denied": true
+  },
+  "telemetry": [
+    {
+      "gt": 0,
+      "samples": 45,
+      "max_age_ms": 890,
+      "requested_mhz_values": [
+        800
+      ],
+      "actual_mhz_values": [
+        0,
+        150,
+        250,
+        400,
+        500
+      ],
+      "engines": [
+        {
+          "id": 0,
+          "class": "render",
+          "pf_busy_delta_ns": 6478471302
+        },
+        {
+          "id": 1,
+          "class": "copy",
+          "pf_busy_delta_ns": 856458
+        },
+        {
+          "id": 22,
+          "class": "compute",
+          "pf_busy_delta_ns": 2474687
+        }
+      ],
+      "vf_ids": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "gt": 1,
+      "samples": 45,
+      "max_age_ms": 829,
+      "requested_mhz_values": [
+        100
+      ],
+      "actual_mhz_values": [
+        0,
+        450
+      ],
+      "engines": [
+        {
+          "id": 10,
+          "class": "video",
+          "pf_busy_delta_ns": 750538542
+        },
+        {
+          "id": 12,
+          "class": "video",
+          "pf_busy_delta_ns": 95678
+        },
+        {
+          "id": 18,
+          "class": "video-enhance",
+          "pf_busy_delta_ns": 0
+        },
+        {
+          "id": 26,
+          "class": "unknown",
+          "pf_busy_delta_ns": 0
+        }
+      ],
+      "vf_ids": [
+        1,
+        2,
+        3,
+        4
+      ]
+    }
+  ],
+  "local_client_peak": 16,
+  "native_relay_smoke_pass": true,
+  "exact_pf_vf_payload_comparison": [
+    {
+      "gt": 0,
+      "matched_records": 13,
+      "caller_identity": 4,
+      "exact_host_sample_payload_match": true
+    },
+    {
+      "gt": 1,
+      "matched_records": 14,
+      "caller_identity": 4,
+      "exact_host_sample_payload_match": true
+    }
+  ],
+  "source_verification": {
+    "host": {
+      "source_commit": "da26905705b573b9d32e0aa602b003be908353c6",
+      "files_compared": 1506,
+      "content_mismatches": []
+    },
+    "guest": {
+      "source_commit": "47d435712f4e1ab13214ab237e4e08c899f79545",
+      "files_compared": 1481,
+      "content_mismatches": [],
+      "omitted_non_build_packaging_docs": [
+        ".clang-format",
+        ".github/workflows/release.yml",
+        ".github/workflows/test.yml",
+        "PKGBUILD",
+        "debian/changelog",
+        "debian/control",
+        "debian/copyright",
+        "debian/i915-sriov-dkms.install",
+        "debian/postinst",
+        "debian/rules",
+        "debian/source/format",
+        "debian/upstream/metadata",
+        "docs/block-vfs.md",
+        "docs/install-arch-host.md",
+        "docs/install-linux-guest-proxmox-cloud-init.md",
+        "docs/install-linux-guest.md",
+        "docs/install-manual.md",
+        "docs/install-nixos-host.md",
+        "docs/install-pve-host.md",
+        "docs/install-windows-guest.md",
+        "docs/secure-boot.md",
+        "flake.lock",
+        "flake.nix",
+        "i915-set-sriov-numvfs.conf",
+        "i915-sriov-dkms.install"
+      ]
+    }
+  },
+  "scope": "Bounded smoke check; not calibrated whole-GPU/per-VF utilization or security certification"
+}

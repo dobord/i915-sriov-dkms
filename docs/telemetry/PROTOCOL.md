@@ -31,6 +31,13 @@ Lengths, version, reserved DATA0, group/target and PF disclosure policy are chec
 | 6 | Validity bits 0–12, plus bit31 STALE; other bits reserved zero |
 | 7–19 | 13 values, each u32 |
 
+This table describes the **wire** response. The existing
+`intel_iov_relay_send_to_pf()` API validates the HXG origin/type, then returns
+only DATA0 in buffer word 0. `fetch_page()` reconstructs the internal HXG header;
+it must not interpret the returned DATA0 as a raw wire header. The initial
+telemetry1 VF missed this distinction and rejected valid replies with EPROTO;
+telemetry2 corrects it without changing wire protocol v1 or the PF service.
+
 Adjacent low/high words represent a u64. Both validity bits must be set.
 Invalid/reserved payload values are zero-filled. Consumers must use validity,
 not interpret zero as proof a metric exists. Sample timestamps precede

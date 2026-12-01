@@ -1,5 +1,9 @@
 # Validation record — 2026-12-01
 
+This is the **pre-deployment** record for the original prototype commits.
+It intentionally preserves the compile-only state at that time.
+Subsequent approved installation and live results are in [DEPLOYMENT.md](DEPLOYMENT.md).
+
 Kernel source commit: `0993fe5` (experimental telemetry).
 Viewer/test commit: `88c66b1`.
 Baseline: `dfff819` / upstream tag `2026.11.26`.

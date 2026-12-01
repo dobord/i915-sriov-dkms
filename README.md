@@ -4,8 +4,9 @@
 > cached PF→VF telemetry protocol over GuC Relay, read-only debugfs output and
 > a JSON viewer. See [telemetry documentation](docs/telemetry/README.md) and
 > [validation limits](docs/telemetry/TESTING.md).
-> Default export is disabled. This prototype has not been loaded/live-tested;
-> do not use the upstream installation commands below to replace a working PF.
+> Default export is disabled. A user-approved live trial is recorded separately
+> in [deployment notes](docs/telemetry/DEPLOYMENT.md); this is not production
+> certification. Do not blindly use the upstream installation commands below.
 
 This repo is a code snapshot of the i915 and xe modules from the mainline linux kernel with SR-IOV support ported from the [intel/mainline-tracking.git](https://github.com/intel/mainline-tracking.git)
 
