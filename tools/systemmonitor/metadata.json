@@ -1,0 +1,8 @@
+{
+    "KPlugin": {
+        "Name": "Intel SR-IOV PF telemetry",
+        "Description": "Read-only cached GuC PF/VF observations, not synthetic GPU utilization",
+        "Version": "1.0",
+        "License": "MIT"
+    }
+}

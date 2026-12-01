@@ -1,0 +1,10 @@
+{
+    "KPackageStructure": "KSysguard/SensorFace",
+    "KPlugin": {
+        "Id": "org.dobord.intel.telemetrytable",
+        "Name": "Intel PF/VF — таблица",
+        "Icon": "view-list-details",
+        "License": "MIT",
+        "Version": "1.0"
+    }
+}

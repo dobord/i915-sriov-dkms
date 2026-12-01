@@ -1,0 +1,115 @@
+# Intel GPU in KDE System Monitor (VM107)
+
+This addon displays **all available protocol-v1 PF/VF fields**, not unavailable
+hardware counters. It leaves the kernel driver, Xorg, xrdp and the standard KDE
+GPU plugin unchanged. Requires the working native telemetry deployment described
+in [DEPLOYMENT.md](../../docs/telemetry/DEPLOYMENT.md).
+
+## Installed design
+
+1. `intel-sriov-monitor.service` reads the fixed guest Intel VF debugfs endpoints
+   once per second using the existing validated decoder.
+2. The root-owned snapshot `/run/intel-sriov-monitor/snapshot.json` is atomically
+   replaced, mode `0640`, directory `0750`, group `user`. It contains GPU
+   metadata only: no process data, credentials, command lines or write interface.
+3. An unprivileged KSystemStats plugin exports `intel_sriov/...` sensors over the
+   existing KDE session D-Bus service. The GUI receives **no added capability**.
+4. A custom SensorFace table renders strings as strings, unavailable values as
+   “Нет данных” / “Не поддерживается”, and numeric quantities with real units.
+   The standard text-only face formats UnitNone strings as zero; the addon
+   explicitly uses UnitInvalid for text and tests that metadata.
+5. The existing Intel overview card is connected to live summary sensors.
+   A separate `Intel GPU — PF/VF` page provides frequency, PF-observed engine
+   and RC6 history plus full GT, protocol, engine and VF1–VF4 detail tables.
+   Other overview cards, including NVIDIA, remain untouched.
+
+CAP_SYS_ADMIN is required by the kernel's read-only debugfs gate. It is bounded
+to the collector service, with NoNewPrivileges, a read-only system filesystem,
+inaccessible home directories, no external network address families and no
+shell/external command execution in the collector. This is not a new
+security certification of CAP_SYS_ADMIN or of the GuC transport.
+
+Snapshots carry the guest boot ID and CLOCK_BOOTTIME collection time.
+The plugin rejects another boot, malformed data, future timestamps or age >5 s,
+invalidates old measurements and reports why. Individual stale PF records are
+also invalidated. Numeric missing values cross D-Bus as NaN, **never fake zero**.
+Raw u64 timestamp/flags identity is retained as text; busy/RC6 durations are
+converted from nanoseconds to seconds.
+
+## Build and installation
+
+These are **VM107-specific administrator steps**, not a generic unattended
+installer. Paths, group `user` and PCI `0000:01:00.0` are intentionally fixed.
+Back up existing pages/configuration and close only System Monitor first.
+
+```sh
+apt-get --no-upgrade --no-install-recommends install \
+  libksysguard-dev qt6-base-dev libkf6coreaddons-dev extra-cmake-modules libsensors-dev
+
+cmake -S tools/systemmonitor -B /path/to/isolated-build \
+  -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/opt/intel-sriov-monitor/1.0
+cmake --build /path/to/isolated-build -j2
+cmake --install /path/to/isolated-build
+
+install -d -m 755 /usr/local/libexec/intel-sriov-monitor
+install -m 644 tools/systemmonitor/collector.py /usr/local/libexec/intel-sriov-monitor/
+install -m 644 tools/i915-sriov-telemetry.py /usr/local/libexec/intel-sriov-monitor/telemetry.py
+install -m 644 tools/systemmonitor/intel-sriov-monitor.service /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now intel-sriov-monitor.service
+```
+
+Wait for a healthy dual-GT snapshot, then `python3 tools/systemmonitor/install-ui.py`
+as administrator. That script refuses an existing integration, installs the
+user SensorFace/page and a **user-service-only** QT_PLUGIN_PATH drop-in. Reload
+the user's service manager and restart `plasma-ksystemstats.service` on that
+user's session bus. Reopen System Monitor and select the new page. Do not restart
+SDDM, Plasma, Xorg or the VM for this addon.
+
+Qt's existing default plugin path remains available, so standard CPU, RAM,
+network, NVIDIA and other sensors continue to work.
+
+## Validation and recovery
+
+```sh
+python3 -m unittest discover -s tools/systemmonitor -p 'test_*.py' -v
+# Run on the user's existing session bus:
+python3 tools/systemmonitor/validate-dbus.py
+```
+
+Validation covers units/types, both GTs, authenticated VF4 identity, policy 3,
+VF1–VF4 quotas, explicit unsupported metrics and NaN rather than synthesized
+per-VF utilization. A bounded live collector-freeze test additionally verifies
+that old values invalidate after five seconds and recover after collection
+resumes. Visual verification is necessary: valid D-Bus strings alone do not
+prove that a chart face formats them correctly.
+
+Existing UI backups and build/validation artifacts are on VM107 under:
+
+```text
+/root/intel-telemetry-deploy/20261201-103044/system-monitor/
+```
+
+Validated on the installed Qt 6.10.2 / KSystemStats 6.6.7 /
+Plasma System Monitor 6.6.6 stack: addon compilation, seven collector tests,
+the existing twelve decoder tests, and live D-Bus unit/type/identity checks
+passed. The final sensor namespace has 480 entries (including KSystemStats
+object-name entries and adapter identity, not 480 independent hardware counters).
+The collector was frozen for seven seconds: the >5 s invalidation test passed,
+then live readings recovered. Russian string rendering and the separate Intel
+overview card were visually checked. No driver, Xorg, SDDM or VM restart was
+needed for the addon.
+
+To disable the addon, coordinate closing System Monitor, stop/disable
+`intel-sriov-monitor.service`, archive (do not discard) the user service drop-in,
+`intel-sriov.page` and custom SensorFace, restore the backed-up **Intel card
+sections only**, then reload/restart the user's stats service. Preserve later
+user edits to all other cards. The separate kernel telemetry driver and CLI
+remain operational; kernel-driver rollback is not required for this UI addon.
+
+## Limitations
+
+PF-observed busy percentages are not verified whole-GPU or per-VF utilization.
+GGTT/context/doorbell values are quotas, not usage. Temperature, power, memory
+bandwidth and other-VF actual memory usage remain explicitly unsupported.
+No Windows mstsc behavior or new external RDP/noVNC session is certified here.
