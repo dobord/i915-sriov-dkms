@@ -10,6 +10,7 @@
 #include "intel_iov_query.h"
 #include "intel_iov_relay.h"
 #include "intel_iov_service.h"
+#include "intel_iov_telemetry.h"
 #include "intel_iov_state.h"
 #include "intel_iov_utils.h"
 
@@ -43,6 +44,8 @@ void intel_iov_init_early(struct intel_iov *iov)
 void intel_iov_release(struct intel_iov *iov)
 {
 	if (intel_iov_is_pf(iov)) {
+		/* The telemetry worker reads VF state; stop it before freeing it. */
+		intel_iov_telemetry_stop(iov);
 		intel_iov_state_release(iov);
 		intel_iov_service_release(iov);
 		intel_iov_provisioning_release(iov);
@@ -308,6 +311,7 @@ int intel_iov_init_late(struct intel_iov *iov)
 			pf_update_status(iov, -EIO, "GuC");
 			return 0;
 		}
+		intel_iov_telemetry_start(iov);
 	}
 
 	if (intel_iov_is_vf(iov)) {

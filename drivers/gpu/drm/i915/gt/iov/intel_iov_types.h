@@ -173,6 +173,8 @@ struct intel_iov_runtime_regs {
  */
 struct intel_iov_service {
 	struct intel_iov_runtime_regs runtime;
+	/* Optional, PF-owned telemetry cache; never allocated on VF. */
+	struct intel_iov_telemetry *telemetry;
 };
 
 /**
