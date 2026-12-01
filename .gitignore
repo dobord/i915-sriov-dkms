@@ -2,3 +2,14 @@
 .vscode/
 src/
 pkg/
+
+# Out-of-tree kernel build products and telemetry test caches
+*.o
+*.ko
+*.mod
+*.mod.c
+.*.cmd
+Module.symvers
+modules.order
+conftest/
+__pycache__/
