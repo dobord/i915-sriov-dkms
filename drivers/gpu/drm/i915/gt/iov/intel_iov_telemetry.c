@@ -415,11 +415,18 @@ static int fetch_page(struct intel_iov *iov, u32 group, u32 target, u32 *respons
 					response, IOV_TELEMETRY_RESPONSE_LEN);
 	if (ret < 0)
 		return ret;
-	if (FIELD_GET(GUC_HXG_MSG_0_ORIGIN, response[0]) != GUC_HXG_ORIGIN_HOST ||
-	    FIELD_GET(GUC_HXG_MSG_0_TYPE, response[0]) != GUC_HXG_TYPE_RESPONSE_SUCCESS ||
-	    !iov_telemetry_reply_metadata_valid(ret, response[1], response[2],
-						response[3], response[6], group, target))
+	/*
+	 * Relay validates origin/type and returns DATA0 in response[0], not
+	 * the wire HXG header (see relay_handle_reply()). Reconstitute our
+	 * internal page format only after checking the returned metadata.
+	 */
+	if (!iov_telemetry_reply_metadata_valid(ret, response[1], response[2],
+					      response[3], response[6], group, target) ||
+	    !FIELD_FIT(GUC_HXG_RESPONSE_MSG_0_DATA0, response[0]))
 		return -EPROTO;
+	response[0] = FIELD_PREP(GUC_HXG_MSG_0_ORIGIN, GUC_HXG_ORIGIN_HOST) |
+		      FIELD_PREP(GUC_HXG_MSG_0_TYPE, GUC_HXG_TYPE_RESPONSE_SUCCESS) |
+		      FIELD_PREP(GUC_HXG_RESPONSE_MSG_0_DATA0, response[0]);
 	return 0;
 }
 
