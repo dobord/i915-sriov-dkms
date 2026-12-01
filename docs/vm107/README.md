@@ -1,6 +1,10 @@
 # Validated Intel SR-IOV baseline for VM107
 
-This branch records the Intel kernel-driver baseline used with a custom
+> This file describes the original `vm107/validated-guest-20261130` baseline.
+> The separate `feature/pf-vf-telemetry-v1` branch **does add experimental kernel
+> source changes**; see [telemetry documentation](../telemetry/README.md).
+
+The baseline branch records the Intel kernel-driver baseline used with a custom
 Xorg split-render module and a separate xrdp VNC resize fix.
 It does **not** introduce a new local i915 kernel-source patch.
 

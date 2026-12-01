@@ -1,5 +1,12 @@
 # Linux i915 and xe driver (dkms module) with SR-IOV support for linux
 
+> **Fork experimental branch:** `feature/pf-vf-telemetry-v1` adds an opt-in
+> cached PF→VF telemetry protocol over GuC Relay, read-only debugfs output and
+> a JSON viewer. See [telemetry documentation](docs/telemetry/README.md) and
+> [validation limits](docs/telemetry/TESTING.md).
+> Default export is disabled. This prototype has not been loaded/live-tested;
+> do not use the upstream installation commands below to replace a working PF.
+
 This repo is a code snapshot of the i915 and xe modules from the mainline linux kernel with SR-IOV support ported from the [intel/mainline-tracking.git](https://github.com/intel/mainline-tracking.git)
 
 **Disclaimer:** This repository is a community project and is **NOT** affiliated with, endorsed by, or connected to Intel Corporation. This kernel module is a port based on the mainline kernel and Intel's implementation and may contain experimental and unstable features. 
