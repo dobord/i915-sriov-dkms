@@ -73,6 +73,11 @@ i915_param_named(max_vfs, uint, 0400,
 	"Limit number of virtual functions to allocate. "
 	"(0 = no VFs [default]; N = allow up to N VFs)");
 
+i915_param_named(sriov_telemetry, uint, 0400,
+	"Experimental PF telemetry export: 0=off (default), 1=own VF, "
+	"2=own VF and PF observations, 3=all VFs and PF observations. "
+	"Levels 2/3 expose shared GPU activity; 3 is for trusted guests only.");
+
 #if IS_ENABLED(CONFIG_DRM_I915_CAPTURE_ERROR)
 i915_param_named(error_capture, bool, 0400,
 	"Record the GPU state following a hang. "

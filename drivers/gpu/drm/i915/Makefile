@@ -246,6 +246,7 @@ iov-y += \
        gt/iov/intel_iov_service.o \
        gt/iov/intel_iov_state.o \
        gt/iov/intel_iov_sysfs.o
+iov-y += gt/iov/intel_iov_telemetry.o
 i915-y += $(iov-y)
 
 # graphics hardware monitoring (HWMON) support
