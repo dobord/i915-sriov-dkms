@@ -92,10 +92,41 @@ bit5 PROCHOT, bit6 RATL, bit7 VR_THERMALERT, bit8 VR_TDC.
 | 2–3 | PF-observed cumulative busy ns low/high, if stats are supported |
 | 4 | Scope marker `1`: PF-observed accounting; coverage of VF work unverified |
 | 5 | Device reset count |
-| 6–12 | Reserved/invalid |
+| 6–10 | Optional PP1 extension on GT0, engine ID 0 only (below) |
+| 11–12 | Reserved/invalid |
 
 Do not label this as per-VF utilization or established whole-device utilization.
 No aggregation of parallel engines into a single fake GPU percentage is specified.
+
+#### Optional physical graphics power (telemetry3 PF)
+
+The root render record is a **carrier**, not the scope of the measurement.
+The RAPL PP1 graphics domain includes the PF and all its VFs. Do not divide
+by the VF count, sum across engines/GTs or attribute the result to this VM.
+There is no package/PSYS fallback. Policy 0/1 cannot read this record.
+The global policies now also disclose shared power activity to their VFs.
+
+| Slot | Meaning |
+|---|---|
+| 6 | `0x50503101` (PP1 tuple version 1) |
+| 7 | Low 32 bits of MSR_PP1_ENERGY_STATUS, modulo 2³² |
+| 8 | MSR_RAPL_POWER_UNIT energy exponent, 14 on the supported platform |
+| 9 | Energy increment in ticks since the preceding PF sample |
+| 10 | Elapsed host sample time in ns, not the viewer polling period |
+
+The sampler reads the two fixed MSRs on bare-metal single-package x86
+Meteor Lake integrated graphics only. The relay callback still only reads
+the cache. A nonzero increment over 0.5–3 s within one reset generation
+gives `power_w = slot9 * 1e9 / (slot10 * 2^slot8)`. An implausible rate
+above 256 W, no counter progress, failed read, missing baseline, changed
+generation or stale sample yields no power. The 256 W check is a sanity
+bound for counter discontinuities, not a configurable power limit.
+
+All five validity bits and the tag are required. The first sample only
+establishes a baseline. No header, message size, request or group changes:
+older v1 VFs forward all 13 values, older viewers ignore the extension,
+and new viewers return null for older PFs. Report `power_w` only at
+the top level of the GT0 source, never inside engine or VF objects.
 
 ### 3: VF_CONFIG, target nonzero VFID
 

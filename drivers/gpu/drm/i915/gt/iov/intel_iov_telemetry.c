@@ -11,6 +11,10 @@
 #include <linux/slab.h>
 #include <linux/timekeeping.h>
 #include <linux/workqueue.h>
+#ifdef CONFIG_X86
+#include <asm/msr.h>
+#include <asm/topology.h>
+#endif
 
 #include "abi/iov_telemetry_abi.h"
 #include "gt/intel_engine.h"
@@ -122,6 +126,51 @@ static void sample_gt(struct intel_iov_telemetry *t)
 	intel_gt_pm_put(gt, wakeref);
 }
 
+/* RAPL PP1 is shared by the PF and all its VFs. Use the root render
+ * record as a carrier so existing v1 VFs can forward it without probing
+ * another group. Never read MSRs on a relay request or wake a parked GT.
+ */
+static void sample_gpu_energy(struct intel_iov_telemetry *t)
+{
+#ifdef CONFIG_X86
+	struct intel_gt *gt = iov_to_gt(t->iov);
+	const struct telemetry_page *prev = &t->pages[2 + RCS0];
+	struct telemetry_page *p = &t->scratch[2 + RCS0];
+	u32 units, ticks, high, shift, delta;
+	u64 elapsed;
+
+	BUILD_BUG_ON(RCS0 != 0);
+	if (gt->info.id || !IS_METEORLAKE(gt->i915) || IS_DGFX(gt->i915) ||
+	    boot_cpu_has(X86_FEATURE_HYPERVISOR) || topology_max_packages() != 1 ||
+	    !(p->valid & BIT(5)))
+		return;
+	if (rdmsr_safe(MSR_RAPL_POWER_UNIT, &units, &high) ||
+	    rdmsr_safe(MSR_PP1_ENERGY_STATUS, &ticks, &high))
+		return;
+	shift = FIELD_GET(GENMASK(12, 8), units);
+	if (shift != 14) /* tested Meteor Lake energy unit: 1/16384 J */
+		return;
+	put32(p, IOV_TELEMETRY_PP1_TAG, IOV_TELEMETRY_PP1_V1);
+	put32(p, IOV_TELEMETRY_PP1_TICKS, ticks);
+	put32(p, IOV_TELEMETRY_PP1_SHIFT, shift);
+
+	/* This work item is the only publisher. stop() drains it before
+	 * clearing the previous sample. Discard reset and suspend gaps.
+	 */
+	if (prev->values[IOV_TELEMETRY_PP1_TAG] != IOV_TELEMETRY_PP1_V1 ||
+	    prev->values[IOV_TELEMETRY_PP1_SHIFT] != shift ||
+	    prev->values[5] != p->values[5])
+		return;
+	elapsed = p->sample_ns - prev->sample_ns;
+	delta = ticks - prev->values[IOV_TELEMETRY_PP1_TICKS]; /* u32 wrap */
+	if (elapsed < NSEC_PER_SEC / 2 || elapsed > 3ULL * NSEC_PER_SEC ||
+	    !delta || (u64)delta * NSEC_PER_SEC > (elapsed * 256) << shift)
+		return;
+	put32(p, IOV_TELEMETRY_PP1_DELTA, delta);
+	put32(p, IOV_TELEMETRY_PP1_NS, elapsed);
+#endif
+}
+
 static void sample_engines(struct intel_iov_telemetry *t)
 {
 	struct intel_gt *gt = iov_to_gt(t->iov);
@@ -222,6 +271,7 @@ static void telemetry_work(struct work_struct *work)
 		if (!test_bit(I915_RESET_BACKOFF, &gt->reset.flags)) {
 			sample_gt(t);
 			sample_engines(t);
+			sample_gpu_energy(t);
 		}
 	}
 	sample_vfs(t);

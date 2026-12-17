@@ -18,6 +18,14 @@
 #define IOV_TELEMETRY_MAX_VFS		64u
 #define IOV_TELEMETRY_REQUESTS_PER_SEC	256u
 
+/* Optional device-wide energy tuple on GT0 ENGINE 0, not engine power. */
+#define IOV_TELEMETRY_PP1_V1		0x50503101u
+#define IOV_TELEMETRY_PP1_TAG		6u
+#define IOV_TELEMETRY_PP1_TICKS		7u
+#define IOV_TELEMETRY_PP1_SHIFT		8u
+#define IOV_TELEMETRY_PP1_DELTA		9u
+#define IOV_TELEMETRY_PP1_NS		10u
+
 /* Policy: disabled; caller VF only; caller + PF observations; all VFs + PF. */
 #define IOV_TELEMETRY_DISABLED	0u
 #define IOV_TELEMETRY_SELF	1u

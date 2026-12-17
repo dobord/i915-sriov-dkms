@@ -1,5 +1,8 @@
 # User-approved live trial — 2026-12-01
 
+For the later shared graphics power extension and its separate live and
+on-disk verification, see [PP1.md](PP1.md).
+
 This is an experimental deployment, not production certification.
 The user explicitly authorized driver installation and reboots, including
 upgrading the hypervisor baseline to upstream `2026.11.26`.

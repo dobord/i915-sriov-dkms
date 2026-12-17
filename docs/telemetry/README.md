@@ -17,6 +17,7 @@ Relay, без сети, QEMU Guest Agent или постоянно работа�
 ```text
 PF i915: sampler workqueue, период 1000 ms
     ├─ GT frequency/RC6/throttling/reset observations
+    ├─ Shared RAPL PP1 graphics power on supported Meteor Lake PFs
     ├─ PF-observed engine accounting
     └─ VF configuration/state/adverse events
                 ↓ bounded in-memory cache
@@ -74,7 +75,7 @@ Storm event counter — количество уведомлений, не изм
 В v1 остаются `null`/неподдерживаемыми:
 - точная per-VF загрузка движков на PF;
 - достоверный единый physical-total GPU utilization;
-- температура, мощность/энергия, memory bandwidth;
+- temperature, per-VF power/energy, memory bandwidth;
 - фактически занятая память других VF.
 
 На исследованном MTL PF не обнаружен привязанный к PCI GPU hwmon-каталог.

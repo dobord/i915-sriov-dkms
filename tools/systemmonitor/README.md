@@ -47,7 +47,7 @@ apt-get --no-upgrade --no-install-recommends install \
   libksysguard-dev qt6-base-dev libkf6coreaddons-dev extra-cmake-modules libsensors-dev
 
 cmake -S tools/systemmonitor -B /path/to/isolated-build \
-  -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/opt/intel-sriov-monitor/1.0
+  -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/opt/intel-sriov-monitor/1.1
 cmake --build /path/to/isolated-build -j2
 cmake --install /path/to/isolated-build
 
@@ -68,6 +68,26 @@ SDDM, Plasma, Xorg or the VM for this addon.
 
 Qt's existing default plugin path remains available, so standard CPU, RAM,
 network, NVIDIA and other sensors continue to work.
+
+### Upgrade from 1.0
+
+Back up the two pages, optional GPU rings face, user stats service drop-in,
+collector, decoder and CLI. Keep `/opt/intel-sriov-monitor/1.0` for rollback.
+Build and install 1.1 alongside it. Update both decoder copies (including
+`/usr/local/bin/intel-sriov-telemetry`) and the collector, then restart
+`intel-sriov-monitor.service`. With System Monitor closed, run
+`python3 tools/systemmonitor/upgrade-power.py` as the **desktop user**
+instead of `install-ui.py`. It expects the existing Intel page layout.
+Point the user `QT_PLUGIN_PATH` drop-in at the 1.1 directory, reload
+the user manager, restart `plasma-ksystemstats.service` and reopen the app.
+For rollback restore those backups and restart both sensor services.
+
+`intel_sriov/gpu/power_w` is a numeric UnitWatt sensor for the physical
+GPU shared by the host and all VFs. It replaces the former unsupported
+text entry `intel_sriov/info/power_w`. Validate with `validate-dbus.py
+--expect-power` on a supporting PF or `--expect-no-power` on a legacy PF.
+The original KDE generic GPU sensor is not the source. See the
+[PP1 wire extension](../../docs/telemetry/PROTOCOL.md) for availability.
 
 ## Validation and recovery
 
@@ -110,6 +130,6 @@ remain operational; kernel-driver rollback is not required for this UI addon.
 ## Limitations
 
 PF-observed busy percentages are not verified whole-GPU or per-VF utilization.
-GGTT/context/doorbell values are quotas, not usage. Temperature, power, memory
+GGTT/context/doorbell values are quotas, not usage. Temperature, per-VF power, memory
 bandwidth and other-VF actual memory usage remain explicitly unsupported.
 No Windows mstsc behavior or new external RDP/noVNC session is certified here.

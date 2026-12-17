@@ -47,7 +47,8 @@ def build_page(snapshot):
 
     title("Intel SR-IOV: данные гипервизора через GuC Relay")
     intro = [("Источник и ограничения",
-              ["intel_sriov/bridge/status", "intel_sriov/info/notice"], False)]
+              ["intel_sriov/bridge/status", "intel_sriov/gpu/power_w",
+               "intel_sriov/info/notice"], False)]
     adapter = [p for p in catalog if p.startswith("intel_sriov/adapter/")]
     if adapter:
         intro.append(("Intel Arc — адаптер гостя", adapter, False))

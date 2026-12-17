@@ -79,6 +79,7 @@ public:
                 prop->setUnit(text ? KSysGuard::UnitInvalid
                               : unit == "percent" ? KSysGuard::UnitPercent
                               : unit == "MHz" ? KSysGuard::UnitMegaHertz
+                              : unit == "W" ? KSysGuard::UnitWatt
                               : unit == "bytes" ? KSysGuard::UnitByte
                               : unit == "seconds" ? KSysGuard::UnitSecond : KSysGuard::UnitNone);
                 if (!text) {

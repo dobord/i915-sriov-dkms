@@ -34,6 +34,16 @@ class CollectorTest(unittest.TestCase):
         self.assertEqual(rows["gt0/caps_host_sample_ns"]["value"], str((1 << 60) + 1))
         self.assertEqual(rows["gt0_vf4/state_flags"]["value"], "0x8000000000000000")
 
+    def test_one_shared_power_sensor_even_with_two_gts(self):
+        source = self.source()
+        source["power_w"] = 8.4
+        data = c.project([source, dict(source, gt_id=1, power_w=99)], 10, "boot")
+        power, = [r for r in data["sensors"] if r["id"] == "power_w"]
+        self.assertEqual((power["object"], power["unit"], power["value"]), ("gpu", "W", 8.4))
+        source["capabilities"]["stale"] = True
+        self.assertIsNone(self.rows(source)["gpu/power_w"]["value"])
+        self.assertIsNone(self.rows(self.source())["gpu/power_w"]["value"])
+
     def test_stale_data_not_live(self):
         source = self.source()
         source["capabilities"]["stale"] = True
