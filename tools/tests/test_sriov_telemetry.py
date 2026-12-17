@@ -29,6 +29,35 @@ class TelemetryTests(unittest.TestCase):
         self.assertEqual(data["capabilities"]["caller_vfid"], 4)
         self.assertIsNone(data["gpu_total_utilization_pct"])
 
+    def power(self, *, change=None, valid=0x7ff, age=0, policy=2, gt=0, target=0):
+        caps = [policy, 4, 4, 4, gt, 0, 1, 12, 0, 1000, 256, 4, 0]
+        # 12 J over 1.5 s, including a wrap to a small raw count.
+        values = [0, 0, 0, 0, 1, 0, 0x50503101, 2, 14, 12 * 16384, 1500000000, 0, 0]
+        for i, v in (change or {}).items():
+            values[i] = v
+        return t.decode(self.parse(line(values=caps),
+                                   line(2, target, valid, values=values, age=age)))
+
+    def test_device_power_one_snapshot_not_engine_or_vf(self):
+        for policy in (2, 3):
+            data = self.power(policy=policy)
+            self.assertEqual(data["power_w"], 8.0)
+            self.assertEqual(data["power_interval_ns"], 1500000000)
+            self.assertIn("all VFs", data["power_scope"])
+            self.assertNotIn("power_w", data["unsupported"])
+            self.assertNotIn("power_w", data["engines"][0])
+
+    def test_no_power_on_legacy_partial_or_invalid_interval(self):
+        for params in [{"valid": 0x3f}, {"valid": 0x7ff | t.STALE}, {"age": 3001},
+                       {"policy": 1}, {"gt": 1}, {"target": 1},
+                       *({"valid": 0x7ff ^ (1 << i)} for i in range(5, 11)),
+                       *({"change": {i: v}} for i, v in [(0, 2), (1, 1), (5, 1),
+                         (6, 0), (8, 31), (9, 0), (9, 0xffffffff), (10, 0), (10, 3000000001)])]:
+            with self.subTest(params=params):
+                data = self.power(**params)
+                self.assertIsNone(data["power_w"])
+                self.assertIn("power_w", data["unsupported"])
+
     def test_invalid_not_fake_zero(self):
         data = t.decode(self.parse(line(), line(1, valid=1, values=[0] * 13)))
         self.assertEqual(data["gt"]["awake"], 0)

@@ -48,7 +48,6 @@ UNSUPPORTED = {
     "gpu_total_utilization_pct": "Общая загрузка GPU",
     "per_vf_engine_utilization_pct": "Загрузка каждой VF",
     "temperature_c": "Температура",
-    "power_w": "Мощность",
     "memory_bandwidth_bytes_per_second": "Пропускная способность памяти",
     "vf_memory_used_bytes": "Занятая память других VF",
 }
@@ -118,6 +117,12 @@ def project(sources, collected, boot_id, adapter=None):
             name="Ошибки запросов", text=True)
         scalars(obj, title, caps, prefix="caps_", invalid=not good)
         scalars(obj, title, source.get("gt"), invalid=not good)
+        if gt_id == 0:
+            add("gpu", "Intel GPU — физический адаптер", "power_w",
+                source.get("power_w") if good else None,
+                name="Мощность GPU · PF + все VF", unit="W",
+                description="Intel RAPL PP1: средняя мощность графики за интервал PF. "
+                            "Общая для хоста и всех VF, не расход отдельной ВМ.")
         for engine in source.get("engines", []):
             engine_id = engine["id"]
             etitle = f"GT{gt_id} — {ENGINES.get(engine['class'], engine['class'])} {engine['instance']}"

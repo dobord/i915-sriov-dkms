@@ -41,18 +41,19 @@ sensors = [
     "intel_sriov/gt1/actual_frequency_mhz",
     "intel_sriov/gt0_engine0/pf_observed_busy_pct",
     "intel_sriov/gt1_engine10/pf_observed_busy_pct",
+    "intel_sriov/gpu/power_w",
     "intel_sriov/gt0/caps_enabled_vfs",
 ]
 text += "\n[Face-IntelArc][Sensors]\nhighPrioritySensorIds=" + json.dumps(sensors) + "\n"
 text += "\n[Face-IntelArc][SensorLabels]\n"
 labels = ["Связь с PF", "GT0: частота", "GT1: частота",
-          "Render: наблюдение PF", "Video: наблюдение PF", "Включено VF"]
+          "Render: наблюдение PF", "Video: наблюдение PF", "Мощность · PF + VF", "Включено VF"]
 text += "".join(path + "=" + label + "\n" for path, label in zip(sensors, labels))
 overview.write_text(text)
 dropin.parent.mkdir(parents=True)
 dropin.write_text(
     "[Service]\n"
-    "Environment=QT_PLUGIN_PATH=/opt/intel-sriov-monitor/1.0/qt6/plugins\n"
+    "Environment=QT_PLUGIN_PATH=/opt/intel-sriov-monitor/1.1/qt6/plugins\n"
 )
 for path in [target, overview, dropin.parent, dropin, face, face.parent, face.parent.parent] \
         + list(face.rglob("*")):

@@ -14,14 +14,22 @@ ids = [str(key) for key in catalog if str(key).startswith("intel_sriov/")]
 assert len(ids) >= 450, len(ids)
 values = {str(k): v for k, v in api.sensorData(dbus.Array(ids, signature="s"))}
 health = str(values["intel_sriov/bridge/status"])
+power = "intel_sriov/gpu/power_w"
+assert int(catalog[power][4]) == 700  # UnitWatt
+assert "intel_sriov/info/power_w" not in ids
 if "--expect-unavailable" in sys.argv:
     assert health.startswith("Нет данных:"), health
     assert math.isnan(float(values["intel_sriov/gt0/actual_frequency_mhz"]))
     assert math.isnan(float(values["intel_sriov/gt0_vf4/ggtt_quota_bytes"]))
+    assert math.isnan(float(values[power]))
     print(json.dumps({"sensors": len(ids), "health": health, "old_values_invalidated": True},
                      ensure_ascii=False))
     sys.exit(0)
 assert "2 GT" in health, health
+if "--expect-power" in sys.argv:
+    assert 0 < float(values[power]) <= 256, values[power]
+if "--expect-no-power" in sys.argv:
+    assert math.isnan(float(values[power]))
 for gt in (0, 1):
     p = f"intel_sriov/gt{gt}/"
     assert float(values[p + "available"]) == 1

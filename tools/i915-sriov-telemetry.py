@@ -13,6 +13,7 @@ import time
 VALID_MASK = 0x1FFF
 STALE = 1 << 31
 MAX_VFS = 64
+PP1_V1 = 0x50503101
 CLASSES = {0: "render", 1: "copy", 2: "video", 3: "video-enhance", 4: "compute"}
 THROTTLE = ["any", "pl1", "pl2", "pl4", "thermal", "prochot", "ratl",
             "vr_thermalert", "vr_tdc"]
@@ -110,27 +111,52 @@ def percentage(row, previous, index, reset_index):
     return round(ratio, 3) if 0 <= ratio <= 100 else None
 
 
+def gpu_power(caps, carrier):
+    """Return one physical graphics-domain average, never a per-engine rate."""
+    if not caps or not carrier or metadata(caps)["stale"] or metadata(carrier)["stale"]:
+        return None
+    if (value(caps, 0) not in (2, 3) or value(caps, 4) != 0 or
+            not (value(caps, 6) or 0) & 1 or value(caps, 12) is None or
+            value(caps, 12) != value(carrier, 5) or
+            value(carrier, 0) != 0 or value(carrier, 1) != 0 or
+            value(carrier, 6) != PP1_V1 or value(carrier, 7) is None or
+            value(carrier, 8) != 14):
+        return None
+    ticks, ns = value(carrier, 9), value(carrier, 10)
+    if not ticks or ns is None or not 500_000_000 <= ns <= 3_000_000_000:
+        return None
+    watts = ticks * 1_000_000_000 / (ns << 14)
+    return round(watts, 6) if watts <= 256 else None
+
+
 def decode(snapshot, previous=None):
     rows = snapshot["records"]
     old = previous["records"] if previous else {}
     caps = rows.get((0, 0))
     available = caps is not None and value(caps, 0) in (1, 2, 3)
+    carrier = rows.get((2, 0))
+    watts = gpu_power(caps, carrier)
     result = {
         "available": available, "experimental": True,
         "host_sample_clock": "CLOCK_BOOTTIME",
         "source": "PF driver cache", "transport": snapshot["header"]["transport"],
         "errors": snapshot["errors"],
         "gpu_total_utilization_pct": None,
+        "power_w": watts,
+        "power_scope": "Intel RAPL PP1, physical GPU shared by PF and all VFs"
+                       if watts is not None else None,
+        "power_interval_ns": value(carrier, 10) if watts is not None else None,
         "unsupported": {
             "gpu_total_utilization_pct": "PF engine accounting coverage of VF work is unverified",
             "per_vf_engine_utilization_pct": "no verified per-VF host busy-time source in v1",
             "temperature_c": "no sensor transport implemented in v1",
-            "power_w": "no power sensor transport implemented in v1",
             "memory_bandwidth_bytes_per_second": "no verified counter in v1",
             "vf_memory_used_bytes": "GGTT quota is not resident/used memory",
         },
         "capabilities": None, "gt": None, "engines": [], "vfs": [],
     }
+    if watts is None:
+        result["unsupported"]["power_w"] = "no fresh shared PP1 interval on this GT"
     if caps:
         result["capabilities"] = {
             **metadata(caps),
