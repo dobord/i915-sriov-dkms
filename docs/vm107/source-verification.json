@@ -1,0 +1,21 @@
+{
+  "validated_at": "2026-12-01",
+  "local_kernel_source_patches": false,
+  "guest": {
+    "upstream_tag": "2026.11.26",
+    "upstream_commit": "8818629b42156779a94a1ac5ce865e424b53bd25",
+    "kernel": "7.0.0-44-generic",
+    "installed_source_files_compared_sha256": 1466,
+    "files_not_in_upstream": [],
+    "content_mismatches": []
+  },
+  "host": {
+    "upstream_tag": "2026.11.05",
+    "upstream_commit": "3fea06d13befa78e876048fa2da481d07e1f60c9",
+    "kernel": "7.0.14-28-pve",
+    "installed_source_files_compared_sha256": 1466,
+    "files_not_in_upstream": [],
+    "content_mismatches": []
+  },
+  "scope": "Files present in the installed DKMS source directories; not a binary reproducibility guarantee"
+}

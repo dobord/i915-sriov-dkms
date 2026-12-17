@@ -41,6 +41,7 @@
 #include "intel_tlb.h"
 #include "intel_uncore.h"
 #include "iov/intel_iov.h"
+#include "iov/intel_iov_telemetry.h"
 #include "iov/intel_iov_sysfs.h"
 #include "shmem_utils.h"
 
@@ -853,6 +854,8 @@ int intel_gt_init(struct intel_gt *gt)
 
 	goto out_fw;
 err_gt:
+	if (IS_SRIOV_PF(gt->i915))
+		intel_iov_telemetry_stop(&gt->iov);
 	__intel_gt_disable(gt);
 	intel_uc_fini_hw(&gt->uc);
 err_uc_init:

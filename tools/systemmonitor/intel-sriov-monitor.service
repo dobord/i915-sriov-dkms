@@ -1,0 +1,29 @@
+[Unit]
+Description=Read-only Intel SR-IOV telemetry snapshot for KDE System Monitor
+After=systemd-udev-settle.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/libexec/intel-sriov-monitor/collector.py
+User=root
+Group=user
+UMask=0027
+RuntimeDirectory=intel-sriov-monitor
+RuntimeDirectoryMode=0750
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+CapabilityBoundingSet=CAP_SYS_ADMIN
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX
+LockPersonality=true
+RestrictSUIDSGID=true
+# CAP_SYS_ADMIN is required only by the driver's read-only debugfs gate.
+# No privilege is assigned to the GUI or user ksystemstats process.
+
+[Install]
+WantedBy=multi-user.target

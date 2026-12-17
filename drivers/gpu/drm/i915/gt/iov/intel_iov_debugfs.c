@@ -5,6 +5,7 @@
 
 #include <drm/drm_print.h>
 #include <linux/debugfs.h>
+#include <linux/capability.h>
 
 #include "gt/intel_gt_debugfs.h"
 #include "gt/intel_gt.h"
@@ -14,6 +15,21 @@
 #include "intel_iov_event.h"
 #include "intel_iov_provisioning.h"
 #include "intel_iov_query.h"
+#include "intel_iov_telemetry.h"
+
+static int telemetry_show(struct seq_file *m, void *data)
+{
+	return intel_iov_telemetry_show(m, &((struct intel_gt *)m->private)->iov);
+}
+
+static int telemetry_open(struct inode *inode, struct file *file)
+{
+	if (!capable(CAP_SYS_ADMIN))
+		return -EPERM;
+	/* Bound output fits without seq_file re-running the GuC queries. */
+	return single_open_size(file, telemetry_show, inode->i_private, SZ_128K);
+}
+__GT_DEBUGFS_ATTRIBUTE_FOPS(telemetry);
 
 static bool eval_is_pf(void *data)
 {
@@ -94,6 +110,7 @@ DEFINE_INTEL_GT_DEBUGFS_ATTRIBUTE(vf_self_config);
 void intel_iov_debugfs_register(struct intel_iov *iov, struct dentry *root)
 {
 	static const struct intel_gt_debugfs_file files[] = {
+		{ "telemetry", &telemetry_fops, NULL },
 		{ "ggtt_provisioning", &ggtt_provisioning_fops, eval_is_pf },
 		{ "ggtt_available", &ggtt_available_fops, eval_is_pf },
 		{ "contexts_provisioning", &ctxs_provisioning_fops, eval_is_pf },

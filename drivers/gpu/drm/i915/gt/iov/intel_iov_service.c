@@ -17,6 +17,8 @@
 #include "intel_iov_ggtt.h"
 #include "intel_iov_relay.h"
 #include "intel_iov_service.h"
+#include "intel_iov_telemetry.h"
+#include "abi/iov_telemetry_abi.h"
 #include "intel_iov_types.h"
 #include "intel_iov_utils.h"
 
@@ -202,6 +204,7 @@ void intel_iov_service_init_early(struct intel_iov *iov)
 	err = pf_alloc_runtime_info(iov);
 	if (unlikely(err))
 		pf_update_status(iov, err, "runtime");
+	intel_iov_telemetry_init(iov);
 }
 
 /**
@@ -217,6 +220,7 @@ void intel_iov_service_release(struct intel_iov *iov)
 	GEM_BUG_ON(!intel_iov_is_pf(iov));
 
 	pf_release_runtime_info(iov);
+	intel_iov_telemetry_fini(iov);
 }
 
 /**
@@ -244,6 +248,7 @@ void intel_iov_service_update(struct intel_iov *iov)
 
 	if (media_gt)
 		intel_uncore_forcewake_put(media_gt->uncore, fw);
+	intel_iov_telemetry_resume(iov);
 }
 
 /**
@@ -260,6 +265,7 @@ void intel_iov_service_reset(struct intel_iov *iov)
 	GEM_BUG_ON(!intel_iov_is_pf(iov));
 
 	pf_reset_runtime_info(iov);
+	intel_iov_telemetry_stop(iov);
 }
 
 static int reply_handshake(struct intel_iov *iov, u32 origin,
@@ -466,6 +472,9 @@ int intel_iov_service_process_msg(struct intel_iov *iov, u32 origin,
 		return -EPROTO;
 
 	switch (action) {
+	case IOV_ACTION_VF2PF_QUERY_TELEMETRY:
+		err = intel_iov_telemetry_reply(iov, origin, relay_id, msg, len);
+		break;
 	case IOV_ACTION_VF2PF_HANDSHAKE:
 		err = reply_handshake(iov, origin, relay_id, msg, len);
 		break;
