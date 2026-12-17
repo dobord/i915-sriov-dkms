@@ -1,0 +1,10 @@
+{
+    "KPackageStructure": "KSysguard/SensorFace",
+    "KPlugin": {
+        "Id": "org.dobord.psys",
+        "Name": "Мощность платформы · PL1",
+        "Icon": "speedometer",
+        "License": "MIT",
+        "Version": "1.0"
+    }
+}

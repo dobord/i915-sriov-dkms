@@ -11,7 +11,8 @@ in [DEPLOYMENT.md](../../docs/telemetry/DEPLOYMENT.md).
    once per second using the existing validated decoder.
 2. The root-owned snapshot `/run/intel-sriov-monitor/snapshot.json` is atomically
    replaced, mode `0640`, directory `0750`, group `user`. It contains GPU
-   metadata only: no process data, credentials, command lines or write interface.
+   metadata and optionally the platform readings described below, with no
+   process data, credentials, command lines or write interface.
 3. An unprivileged KSystemStats plugin exports `intel_sriov/...` sensors over the
    existing KDE session D-Bus service. The GUI receives **no added capability**.
 4. A custom SensorFace table renders strings as strings, unavailable values as
@@ -88,6 +89,65 @@ text entry `intel_sriov/info/power_w`. Validate with `validate-dbus.py
 --expect-power` on a supporting PF or `--expect-no-power` on a legacy PF.
 The original KDE generic GPU sensor is not the source. See the
 [PP1 wire extension](../../docs/telemetry/PROTOCOL.md) for availability.
+
+### Optional platform power next to CPU usage (VM107)
+
+The **Платформа · PF** ring shows a one-second RAPL PSys average for the
+physical platform (host and all guests), its current sustained PL1 setting
+and `100 × PSys / PL1`. It does not measure CPU package, wall power, guest
+consumption or GPU PP1. PL1 is a longer-window constraint, not a hard cap
+on each sample. Above 100% the ring fills and turns red; the number keeps
+its true value. This does not by itself indicate active throttling.
+
+This is a separate, opt-in disclosure of aggregate system activity to
+**all processes able to connect from guest CID 107**, independent of i915
+VF policy. Reserve this CID for the trusted VM. No kernel changes, QGA
+polling, IP listener or graphics session restart are required. The host
+listens on VSOCK `2:907`, accepts no commands and sends only a fixed
+12-byte record (`PSY1`, big-endian u32 microwatts and u32 PL1 microwatts)
+on a fresh CID 107 connection. The guest collector adds VSOCK only with
+the drop-in. It publishes `intel_sriov/platform/{psys_w,pl1_w,pl1_pct}`.
+The host requires enabled `intel-rapl:1` named `psys`, constraint 0 named
+`long_term`. A counter reset/wrap, changed limit, invalid interval,
+unavailable source or failed connection yields missing data. No cached
+value is carried into a new snapshot.
+
+From `tools/systemmonitor`, with VSOCK already configured and the 1.1
+plugin installed, back up the guest collector and user's `overview.page`.
+Use an unused drop-in name and face directory. On the host as root:
+
+```sh
+install -D -m644 psys-host.py /usr/local/libexec/intel-psys-host.py
+install -m644 intel-psys-host.service /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now intel-psys-host.service
+```
+
+In the guest as root:
+
+```sh
+install -m644 collector.py /usr/local/libexec/intel-sriov-monitor/
+install -D -m644 psys.conf /etc/systemd/system/intel-sriov-monitor.service.d/psys.conf
+systemctl daemon-reload
+systemctl restart intel-sriov-monitor.service
+```
+
+Close System Monitor and run `python3 install-platform.py` from a readable
+copy with `platform-face/` as the **desktop user**. This only extends the
+expected first CPU column. Restart `systemctl --user restart
+plasma-ksystemstats.service` and reopen Overview. Check `python3
+validate-dbus.py --expect-power --expect-platform`. For rollback disable
+and stop the host service, remove the installed host files and guest
+drop-in, restore the collector and page, remove the new user sensor face
+`~/.local/share/ksysguard/sensorfaces/org.dobord.psys`, reload both
+system managers and restart the guest collector and user stats service.
+
+VM107 observation (2026-12-17): KDE reported 485 Intel sensors. Stopping
+the host sampler yielded NaN for all three platform values and **Нет
+данных** on the ring while GPU PP1 remained available. After starting
+it again, the ring recovered at 27.3 W / 28.0 W (97.6%). A separate
+above-limit sample displayed 103.7% in red. These are local observations
+of the meter, not power tuning or frame-rate qualification.
 
 ## Validation and recovery
 
