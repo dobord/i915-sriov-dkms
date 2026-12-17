@@ -1,10 +1,12 @@
 #!/usr/bin/python3
 # SPDX-License-Identifier: MIT
-"""Root-only fixed-source sampler; publishes GPU metadata, never local process data."""
+"""Fixed-source GPU metadata and optional VM107 platform power."""
 import importlib.util
 import json
 import os
 from pathlib import Path
+import socket
+import struct
 import sys
 import time
 
@@ -53,7 +55,28 @@ UNSUPPORTED = {
 }
 
 
-def project(sources, collected, boot_id, adapter=None):
+def platform_sample():
+    # A new connection for each sample prevents a backlog of old readings.
+    deadline = time.monotonic() + 0.15
+    try:
+        with socket.socket(socket.AF_VSOCK, socket.SOCK_STREAM) as conn:
+            conn.settimeout(0.1)
+            conn.connect((socket.VMADDR_CID_HOST, 907))
+            data = b""
+            while len(data) < 12:
+                conn.settimeout(max(0.001, deadline - time.monotonic()))
+                block = conn.recv(12 - len(data))
+                if not block or time.monotonic() > deadline:
+                    return None
+                data += block
+            tag, power, limit = struct.unpack("!4sII", data)
+            if tag == b"PSY1" and 0 < power <= 256_000_000 and 0 < limit <= 256_000_000:
+                return power / 1e6, limit / 1e6
+    except (OSError, AttributeError):
+        return None
+
+
+def project(sources, collected, boot_id, adapter=None, *, platform=False, psys=None):
     sensors = []
 
     def add(obj, obj_name, key, value, *, name=None, unit="", text=False, description=""):
@@ -100,6 +123,17 @@ def project(sources, collected, boot_id, adapter=None):
             add(obj, title, prefix + key, value, name=name, unit=unit, text=text,
                 description="Кэш PF через GuC Relay. Квоты не означают использование памяти; "
                             "счётчики PF не являются загрузкой конкретной VF.")
+
+    if platform:
+        power, limit = psys or (None, None)
+        for key, name, unit, value in (
+                ("psys_w", "Мощность платформы", "W", power),
+                ("pl1_w", "Длительный лимит PL1", "W", limit),
+                ("pl1_pct", "Мощность относительно PL1", "percent",
+                 100 * power / limit if psys else None)):
+            add("platform", "Платформа · PF", key, value, name=name, unit=unit,
+                description="Intel RAPL PSys: хост и все ВМ, среднее за 1 с. "
+                            "Кратковременно возможно превышение PL1.")
 
     available = 0
     for source in sources:
@@ -180,7 +214,10 @@ def main():
             except (OSError, ValueError, KeyError) as exc:
                 previous.pop(str(path), None)
                 sources.append({"gt_id": gt_id, "available": False, "errors": [str(exc)]})
-        data = project(sources, time.clock_gettime(time.CLOCK_BOOTTIME), boot_id, adapter)
+        platform = sys.argv[1:] == ["--platform"]
+        psys = platform_sample() if platform else None
+        data = project(sources, time.clock_gettime(time.CLOCK_BOOTTIME), boot_id, adapter,
+                       platform=platform, psys=psys)
         tmp = directory / "snapshot.tmp"
         with tmp.open("w") as stream:
             json.dump(data, stream, ensure_ascii=False, allow_nan=False)

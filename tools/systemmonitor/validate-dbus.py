@@ -17,6 +17,17 @@ health = str(values["intel_sriov/bridge/status"])
 power = "intel_sriov/gpu/power_w"
 assert int(catalog[power][4]) == 700  # UnitWatt
 assert "intel_sriov/info/power_w" not in ids
+if "--expect-platform" in sys.argv or "--no-platform-data" in sys.argv:
+    keys = ["intel_sriov/platform/" + key for key in ("psys_w", "pl1_w", "pl1_pct")]
+    assert all(int(catalog[key][4]) == 700 for key in keys[:2])
+    assert catalog[keys[2]][4] == catalog["cpu/all/usage"][4]
+    watts, limit, pct = (float(values[key]) for key in keys)
+    if "--no-platform-data" in sys.argv:
+        assert all(math.isnan(x) for x in (watts, limit, pct))
+    else:
+        assert 0 < watts <= 256 and 0 < limit <= 256
+        assert math.isclose(pct, 100 * watts / limit, rel_tol=1e-6)
+        print(f"PSys {watts:.2f} W / PL1 {limit:.2f} W ({pct:.1f}%)")
 if "--expect-unavailable" in sys.argv:
     assert health.startswith("Нет данных:"), health
     assert math.isnan(float(values["intel_sriov/gt0/actual_frequency_mhz"]))
